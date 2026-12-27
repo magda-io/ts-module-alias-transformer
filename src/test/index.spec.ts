@@ -136,6 +136,33 @@ describe("Test Process Test Files", () => {
             DEFAULT_MAPPING_CONFIG
         );
     });
+
+    it("should rewrite .d.ts files with dots in parent directories or file names", async (t) => {
+        const project = tmp.dirSync(DIR_CREATE_OPTIONS);
+        t.after(() => project.removeCallback());
+        const configPath = path.join(project.name, "package.json");
+        await fs.writeJSON(configPath, {
+            _moduleMappings: DEFAULT_MAPPING_CONFIG
+        });
+
+        const src = path.join(project.name, "dist");
+        const files = [
+            path.join(src, ".cache", "index.d.ts"),
+            path.join(src, "component.test.d.ts")
+        ];
+        for (const file of files) {
+            await fs.outputFile(file, 'import type { A } from "a/b/c/mod";\n');
+        }
+
+        const result = runCli(configPath, src, src);
+        assert.equal(result.status, 0, result.stdout + result.stderr);
+        for (const file of files) {
+            assert.equal(
+                (await fs.readFile(file, "utf8")).trim(),
+                'import type { A } from "@m1/a/b/c/dist/mod";'
+            );
+        }
+    });
 });
 
 describe("Fail-safe behaviour", () => {

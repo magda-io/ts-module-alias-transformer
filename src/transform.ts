@@ -31,11 +31,7 @@ const DefaultBabelOption = {
 };
 
 function isTsDefinitionFile(filePath: string) {
-    const ext = filePath
-        .split(".")
-        .slice(1)
-        .join(".");
-    return ext === "d.ts";
+    return filePath.endsWith(".d.ts");
 }
 
 function getBabelOption(
@@ -146,12 +142,8 @@ async function transform(
             (filePath, stats) => {
                 if (!stats.isDirectory()) {
                     const fileName = path.basename(filePath);
-                    const ext = fileName
-                        .split(".")
-                        .slice(1)
-                        .join(".");
-                    if (ext === "js" || ext === "d.ts") return false;
-                    else return true;
+                    const ext = fileName.split(".").slice(1).join(".");
+                    return ext !== "js" && !isTsDefinitionFile(fileName);
                 }
 
                 return false;
